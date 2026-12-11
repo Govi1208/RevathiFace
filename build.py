@@ -178,18 +178,24 @@ def write_outputs(frames, keyframes):
         loop=0,
     )
 
-    page = (HERE / "page.html").read_text(encoding="utf-8")
-    replacements = {
-        "__FRAMES__": encoded,
-        "__ANGLES__": angles,
-        "__KEYS__": keyframes,
-        "__W__": OUT_W,
-        "__H__": OUT_H,
-    }
-    for name, value in replacements.items():
-        page = page.replace(name, json.dumps(value))
-    (HERE / "face.html").write_text(page, encoding="utf-8")
-    print(f"{len(frames)} frames; face.html and face_turn.gif written")
+    template = (HERE / "page.html").read_text(encoding="utf-8")
+    paths = [f"frames/frame_{index + 1:02d}.jpg" for index in range(len(frames))]
+    # face.html embeds every frame (works from a single file); index.html loads
+    # the frame files by relative path, which is what GitHub Pages serves.
+    for filename, sources in (("face.html", encoded), ("index.html", paths)):
+        replacements = {
+            "__FRAMES__": sources,
+            "__ANGLES__": angles,
+            "__KEYS__": keyframes,
+            "__W__": OUT_W,
+            "__H__": OUT_H,
+        }
+        page = template
+        for name, value in replacements.items():
+            page = page.replace(name, json.dumps(value))
+        (HERE / filename).write_text(page, encoding="utf-8")
+    (HERE / ".nojekyll").write_text("", encoding="utf-8")
+    print(f"{len(frames)} frames; face.html, index.html and face_turn.gif written")
 
 
 write_outputs(*build_frames(load_views()))

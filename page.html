@@ -9,6 +9,9 @@
   canvas{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:72vh;max-height:72dvh;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
   button{margin:3px;padding:8px 14px;font:inherit;touch-action:manipulation}
   input{width:min(90vw,600px);margin:10px 0}
+  #loading{padding:12px;color:#555}
+  #loading.error{color:#b00020}
+  #label{display:block;min-height:1.3em}
   .controls{display:flex;flex-wrap:wrap;justify-content:center;padding:0 6px 12px}
   @media (max-width:600px){
     body{font-size:14px}
@@ -16,6 +19,7 @@
     input{width:92vw}
   }
 </style>
+<div id="loading" role="status">Loading… 0%</div>
 <canvas id="c" width="__W__" height="__H__"></canvas>
 <div><input id="turn" type="range" min="0" step="1"> <span id="label"></span></div>
 <div class="controls">
@@ -25,7 +29,8 @@
 </div>
 <script>
 const FRAMES = __FRAMES__, ANGLES = __ANGLES__, KEYS = __KEYS__, END = FRAMES.length - 1;
-const images = FRAMES.map(src => { const im = new Image(); im.src = src; return im; });
+let loaded = 0;
+const images = FRAMES.map(src => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; });
 const g = c.getContext('2d');
 let at = KEYS[3], playing = true, goal = null, dir = 1, last = null, then = null;
 const STYLES = ['Wire', 'Binary'];
@@ -104,7 +109,14 @@ if (query.has('a')) {
   playing = false;
   at = ANGLES.reduce((best, a, i) => Math.abs(a - query.get('a')) < Math.abs(ANGLES[best] - query.get('a')) ? i : best, 0);
 }
-Promise.all(images.map(im => im.decode())).then(() => { draw(); requestAnimationFrame(tick); });
+Promise.all(images.map(im => im.decode().then(() => {
+  loading.textContent = `Loading… ${Math.round(++loaded / images.length * 100)}%`;
+}))).then(() => { loading.hidden = true; draw(); requestAnimationFrame(tick); })
+  .catch(err => {
+    loading.className = 'error';
+    loading.textContent = 'Could not load the animation frames. Please check your connection and reload the page.';
+    console.error(err);
+  });
 document.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { playing = false; goal = KEYS[b.dataset.k]; });
 turn.oninput = () => { playing = false; goal = null; at = +turn.value; draw(); };
 const grayButton = document.getElementById('gray');
