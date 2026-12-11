@@ -156,6 +156,37 @@ def build_frames(views):
     return decorate(frames, tints, positions), keyframes
 
 
+def write_gallery(template, paths):
+    """Unlinked-from-search gallery page showing every frame, in the site's design."""
+    style = template[template.index("<style>"):template.index("</style>") + 8]
+    style = style.replace("</style>", """  .grid{width:min(100%,1100px);display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:12px}
+  .grid a{display:block;position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#fff,#cdeef5);aspect-ratio:540/488}
+  .grid img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+  .grid span{position:absolute;left:6px;bottom:4px;padding:1px 7px;border-radius:999px;font-size:11px;background:rgba(2,18,25,.7);color:#bff4ff}
+  .grid a:hover{outline:2px solid var(--cyan)}
+</style>""")
+    cells = "\n".join(
+        f'<a href="{path}" target="_blank" rel="noopener"><img src="{path}" loading="lazy" decoding="async" '
+        f'width="540" height="488" alt="Frame {index + 1}"><span>{index + 1}</span></a>'
+        for index, path in enumerate(paths)
+    )
+    page = f"""<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>For Revathi - all frames</title>
+<link rel="icon" href="data:,">
+{style}
+<header><span class="badge">{len(paths)} frames</span><h1>For <span>Revathi</span></h1><p>Every frame of the animation. Tap one to open it full size.</p></header>
+<main class="grid glass">
+{cells}
+</main>
+<a class="linkbtn" href="index.html">&larr; Back to the animation</a>
+<footer>For Revathi &middot; 3D ASCII animation</footer>
+"""
+    (HERE / "frames.html").write_text(page, encoding="utf-8")
+
+
 def write_outputs(frames, keyframes):
     angles = np.linspace(-90, 90, FRAME_COUNT).round(1).tolist()
     encoded = []
@@ -194,8 +225,9 @@ def write_outputs(frames, keyframes):
         for name, value in replacements.items():
             page = page.replace(name, json.dumps(value))
         (HERE / filename).write_text(page, encoding="utf-8")
+    write_gallery(template, paths)
     (HERE / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"{len(frames)} frames; face.html, index.html and face_turn.gif written")
+    print(f"{len(frames)} frames; face.html, index.html, frames.html and face_turn.gif written")
 
 
 write_outputs(*build_frames(load_views()))
