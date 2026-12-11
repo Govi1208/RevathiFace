@@ -99,7 +99,8 @@ def blend_view_details(first, second, progress):
     return np.clip(blended, 0, 255).astype(np.uint8)
 
 
-def interpolate_segment(first, second, tint_a, tint_b, points_a, points_b, intervals):
+def interpolate_segment(first, second, tint_a, tint_b, points_a, points_b, intervals,
+                        blend_window=(0.3, 0.7)):
     frames, tints = [first], [tint_a]
     for step in range(1, intervals):
         progress = step / intervals
@@ -108,7 +109,8 @@ def interpolate_segment(first, second, tint_a, tint_b, points_a, points_b, inter
         maps_b = pose_maps(target, points_b)
         # Shapes move evenly; the picture changes over quickly in the middle,
         # so few frames show both views at once.
-        change = np.clip((progress - 0.3) / 0.4, 0, 1)
+        blend_start, blend_end = blend_window
+        change = np.clip((progress - blend_start) / (blend_end - blend_start), 0, 1)
         change = float(change * change * (3 - 2 * change))
         frames.append(blend_view_details(warp(first, maps_a), warp(second, maps_b), change))
         tints.append(cv2.addWeighted(warp(tint_a, maps_a, SCALE), 1 - change,
@@ -142,7 +144,8 @@ def build_frames(views):
     for pair, (points_a, points_b) in enumerate(pairs):
         intervals = intervals_per_pair[pair]
         peak_change, segment, tinted = interpolate_segment(
-            views[pair], views[pair + 1], layers[pair], layers[pair + 1], points_a, points_b, intervals
+            views[pair], views[pair + 1], layers[pair], layers[pair + 1], points_a, points_b, intervals,
+            blend_window=(0.1, 0.4) if pair == 0 else (0.3, 0.7),
         )
         frames.extend(segment[1:])
         tints.extend(tinted[1:])
@@ -153,7 +156,10 @@ def build_frames(views):
     positions = [0.0]
     for pair, intervals in enumerate(intervals_per_pair):
         positions.extend(pair + step / intervals for step in range(1, intervals + 1))
-    return decorate(frames, tints, positions), keyframes
+    frames = decorate(frames, tints, positions)
+    frames[0] = np.fliplr(frames[-1]).copy()
+    frames[1] = frames[0].copy()
+    return frames, keyframes
 
 
 def write_gallery(template, paths):
