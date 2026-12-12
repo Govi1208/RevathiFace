@@ -53,7 +53,13 @@
       this.height = rows * cellH;
       this.canvas.width = this.width;
       this.canvas.height = this.height;
-      this.image = this.ctx.createImageData(this.width, this.height);
+      // characters are painted at full size here, then shown on the visible canvas
+      this.full = document.createElement("canvas");
+      this.full.width = this.width;
+      this.full.height = this.height;
+      this.fullCtx = this.full.getContext("2d", { alpha: false });
+      this.halves = [];
+      this.image = this.fullCtx.createImageData(this.width, this.height);
       this.pixels = new Uint32Array(this.image.data.buffer);
       this.shownGlyph = new Uint8Array(cols * rows);
       this.shownGrey = new Uint8Array(cols * rows);
@@ -169,8 +175,41 @@
       if (changed) this._present();
     }
 
+    /* Make the visible canvas as large as the screen pixels it covers. Letting CSS
+     * shrink a big canvas skips pixels, which shows up as black lines between the
+     * rows of characters; halving step by step averages them instead. */
+    fit(pixelWidth) {
+      if (!this.data) return;
+      const width = Math.max(1, Math.min(this.width, Math.round(pixelWidth)));
+      const height = Math.round((width * this.height) / this.width);
+      if (width === this.canvas.width && height === this.canvas.height) return;
+      this.canvas.width = width;
+      this.canvas.height = height;
+      this.halves = [];
+      for (let w = this.width, h = this.height; w > width * 2;) {
+        const step = document.createElement("canvas");
+        step.width = w = Math.ceil(w / 2);
+        step.height = h = Math.ceil(h / 2);
+        this.halves.push(step);
+      }
+      this._show();
+    }
+
+    _show() {
+      let source = this.full;
+      for (const step of this.halves) {
+        const ctx = step.getContext("2d", { alpha: false });
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(source, 0, 0, step.width, step.height);
+        source = step;
+      }
+      this.ctx.imageSmoothingQuality = "high";
+      this.ctx.drawImage(source, 0, 0, this.canvas.width, this.canvas.height);
+    }
+
     _present() {
-      this.ctx.putImageData(this.image, 0, 0);
+      this.fullCtx.putImageData(this.image, 0, 0);
+      this._show();
     }
 
     _clear() {

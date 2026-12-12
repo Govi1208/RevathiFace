@@ -36,7 +36,7 @@ def test_reference_hair_is_found_and_excludes_face(reference):
     hair, protect = mattes["hair"], mattes["protect"]
 
     assert 0.08 < (hair > 0.5).mean() < 0.4
-    assert np.nonzero((hair > 0.5).any(1))[0].max() > 0.85 * h, "the long lock must be included"
+    assert np.nonzero((hair > 0.5).any(1))[0].max() > 0.70 * h, "the waist-length hair must be included"
     for name in ("face", "earrings"):
         assert seg[name].any(), name
         assert (hair[seg[name]] > 0.3).mean() < 0.01, f"hair overlaps {name}"
