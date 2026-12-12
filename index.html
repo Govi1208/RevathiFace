@@ -55,6 +55,12 @@
     #typography { flex-grow: 1.4; }
     .divider { margin: 0; }
   }
+  /* narrow phones: four named buttons need the room taken by the zoom percentage */
+  @media (max-width: 370px) {
+    nav .divider, #zoom-reset { display: none; }
+    button { font-size: 9px; padding: 4px 1px; letter-spacing: 0; }
+    button.icon { flex-basis: 30px; }
+  }
   @media (max-height: 460px) {
     nav { bottom: 6px; padding: 4px; }
     button { min-height: 34px; }
@@ -116,6 +122,9 @@
   </button>
   <button id="typography" aria-pressed="false">
     <svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>Typography
+  </button>
+  <button id="binary" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M7.5 6c4 0 4 12 0 12s-4-12 0-12zM15 8.5L17.5 6v12"/></svg>Binary
   </button>
   <span class="divider"></span>
   <button id="zoom-out" class="icon" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -260,15 +269,21 @@
   player.start();
 
   $("replay").onclick = () => player.start();
-  for (const name of ["color", "typography"]) {
-    $(name).onclick = () => {
-      const on = !player[name];
-      $(name).setAttribute("aria-pressed", on);
-      player.setStyle(name, on);
-    };
-  }
+  $("color").onclick = () => {
+    $("color").setAttribute("aria-pressed", !player.color);
+    player.setStyle("color", !player.color);
+  };
+  // the name and the 0/1 digits share one layer: turning one on turns the other off
+  const letters = (mode) => {
+    const next = player.typography === mode ? false : mode;
+    player.setStyle("typography", next);
+    $("typography").setAttribute("aria-pressed", next === true);
+    $("binary").setAttribute("aria-pressed", next === "binary");
+  };
+  $("typography").onclick = () => letters(true);
+  $("binary").onclick = () => letters("binary");
   addEventListener("keydown", (e) => {
-    const action = { r: "replay", c: "color", t: "typography", "+": "zoom-in", "=": "zoom-in",
+    const action = { r: "replay", c: "color", t: "typography", b: "binary", "+": "zoom-in", "=": "zoom-in",
                      "-": "zoom-out", 0: "zoom-reset" }[e.key];
     if (action && !e.ctrlKey && !e.metaKey) $(action).click();
   });
