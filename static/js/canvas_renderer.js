@@ -95,6 +95,8 @@
       ctx.font = `bold ${px}px Consolas, "DejaVu Sans Mono", "Courier New", monospace`;
       ctx.textBaseline = "top";
       ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "#fff"; // thicken the digits so they give off as much light as the letters
+      ctx.lineWidth = px * 0.025;
       const perRow = Math.ceil(this.width / ctx.measureText("0").width) + 1;
       let seed = 7;
       for (let y = 0; y < this.height; y += Math.round(px * 0.84)) {
@@ -104,6 +106,7 @@
           line += (seed >> 16) & 1;
         }
         ctx.fillText(line, 0, y);
+        ctx.strokeText(line, 0, y);
       }
       const rgba = ctx.getImageData(0, 0, this.width, this.height).data;
       const mask = new Uint8Array(this.width * this.height);
@@ -163,13 +166,13 @@
       const flat = this.dynamic[index] ? this._cellTone(glyph, grey) : -1;
       const binary = this.typography === "binary";
       const letters = binary ? this.binaryMask : textMask;
-      const gain = binary ? 1.6 : 1.35; // thin digits need more light
+      const gain = binary ? 1.95 : 1.35; // thin digits need more light
       for (let y = 0; y < cellH; y++, dst += width, home += width) {
         for (let x = 0; x < cellW; x++, src++) {
           let v;
           if (this.typography) {
             const tone = flat < 0 ? this.fineTone[home + x] : flat;
-            const shade = binary ? (tone * tone) / 560 + tone * 0.55 : tone; // keep eyes and lips clear
+            const shade = binary ? (tone * tone) / 720 + tone * 0.68 : tone; // keep eyes and lips clear
             v = Math.min(255, (letters[home + x] * shade * level * gain) / 255) | 0;
           } else {
             v = ((atlas[src] * grey * level + 127) / 255) | 0;
