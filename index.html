@@ -150,6 +150,24 @@
            height: 42px; min-height: 0; padding: 0; border-radius: 50%; }
   #music[aria-pressed="false"] { border-color: rgba(232,205,150,.3); background: rgba(232,205,150,.1); }
 
+  /* ---------- the letter ---------- */
+  #words { position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: 12px; width: 42px;
+           height: 42px; min-height: 0; padding: 0; border-radius: 50%; border-color: rgba(232,205,150,.3);
+           background: rgba(232,205,150,.1); }
+  #words .shut, #words[aria-expanded="true"] .mail { display: none; }
+  #words[aria-expanded="true"] .shut { display: block; }
+  #words[hidden], #letter[hidden] { display: none; }
+  #music { z-index: 5; }
+  #letter { position: fixed; inset: 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; outline: none;
+            padding: 72px 18px 40px; touch-action: pan-y;
+            background: radial-gradient(ellipse 90% 60% at 50% 24%, #1b2c4d 0%, #0f1a30 52%, #060b16 100%); }
+  #letter article { max-width: 34em; margin: 0 auto; padding: 30px clamp(20px, 6vw, 44px); border-radius: 26px;
+            font-size: 17px; line-height: 1.75; text-align: center; color: #f4ecda; -webkit-user-select: text; user-select: text;
+            background: rgba(8,14,30,.55); box-shadow: 0 0 0 1px rgba(232,205,150,.3), 0 24px 60px rgba(2,4,12,.6); }
+  #letter p { margin: 0 0 1.1em; }
+  #letter p:first-child { font-size: 26px; color: #fbf6ea; }
+  #letter p:last-child { margin-bottom: 0; color: #e6c98e; font-style: italic; }
+
   /* ---------- touch sparkles ---------- */
   #sparks { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
   .burst { position: absolute; width: 0; height: 0; }
@@ -220,6 +238,11 @@
 <button id="music" aria-label="Music" title="Music" aria-pressed="false" hidden>
   <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
 </button>
+<button id="words" aria-label="A letter for you" title="A letter for you" aria-expanded="false" hidden>
+  <svg class="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.500 6 8.500-6"/></svg>
+  <svg class="shut" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+<div id="letter" role="dialog" aria-label="A letter for you" tabindex="-1" hidden><article></article></div>
 <div id="sparks" aria-hidden="true"></div>
 <p id="message" hidden></p>
 
@@ -394,12 +417,30 @@
     else Music.pause();
     music.setAttribute("aria-pressed", on);
   };
+  /* ---------- the letter ---------- */
+  const words = $("words"), letter = $("letter");
+  let written = false;
+  const write = (text) => {
+    letter.firstElementChild.replaceChildren(...text.replace(/\r/g, "").split(/\n\s*\n/).map((part) => {
+      const p = document.createElement("p");
+      p.textContent = part;
+      return p;
+    }));
+    written = true;
+  };
+  const read = (show) => {
+    letter.hidden = !show;
+    words.setAttribute("aria-expanded", show);
+    if (show) { letter.scrollTop = 0; letter.focus(); }
+  };
+  words.onclick = () => read(letter.hidden);
   const open = () => {
     if (opened) return;
     opened = true;
     document.body.classList.add("open");
     intro.classList.add("gone");
     nav.hidden = music.hidden = false;
+    words.hidden = !written;
     apply();
     player.start();
   };
@@ -453,8 +494,12 @@
       const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
       const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(LOCK.s), iterations: LOCK.n, hash: "SHA-256" },
                                                 base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const unseal = async (iv, data) =>
+        new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(iv) }, key, b64(data)));
       try {
-        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(LOCK.i) }, key, b64(LOCK.d)));
+        const picture = await unseal(LOCK.i, LOCK.d);
+        if (LOCK.l) write(await unseal(LOCK.li, LOCK.l));
+        return picture;
       } catch (error) {
         return null;                 // wrong code: the tag does not match
       }
@@ -523,6 +568,7 @@
   $("typography").onclick = () => letters(true);
   $("binary").onclick = () => letters("binary");
   addEventListener("keydown", (e) => {
+    if (!letter.hidden) { if (e.key === "Escape") read(false); return; }
     const action = { r: "replay", c: "color", t: "typography", b: "binary", "+": "zoom-in", "=": "zoom-in",
                      "-": "zoom-out", 0: "zoom-reset" }[e.key];
     if (opened && action && !e.ctrlKey && !e.metaKey) $(action).click();

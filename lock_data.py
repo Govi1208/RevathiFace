@@ -43,6 +43,11 @@ def main() -> int:
     sealed = AESGCM(key).encrypt(iv, secret, None)  # ciphertext followed by the 16-byte tag, as WebCrypto expects
     b64 = lambda raw: base64.b64encode(raw).decode()
     box = {"n": ROUNDS, "s": b64(salt), "i": b64(iv), "d": b64(sealed)}
+    letter = BASE / "letter.txt"  # the words for the letter page; locked with the same code
+    if letter.exists():
+        li = os.urandom(12)
+        text = letter.read_text(encoding="utf-8").strip().encode("utf-8")
+        box.update(li=b64(li), l=b64(AESGCM(key).encrypt(li, text, None)))
     out = BASE / "portrait-data.locked.js"
     out.write_text("window.PORTRAIT_LOCKED = " + json.dumps(box) + ";\n", encoding="utf-8")
     print(f"Wrote {out.name} ({out.stat().st_size / 1e6:.1f} MB).")

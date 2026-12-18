@@ -7,7 +7,10 @@ Double-click `index.html`. It needs no server or internet connection.
 **The page is locked.** It asks for a 4-digit code, and the picture only opens with the right one.
 The picture data is encrypted in `portrait-data.locked.js`; the code is not written anywhere in the project.
 
-To change the code (needs the `cryptography` package):
+The letter (envelope button, top left) comes from `letter.txt` and is encrypted together with the picture.
+Keep `letter.txt` on your own computer only.
+
+To change the code or the letter (needs the `cryptography` package):
 
     .venv\Scripts\python.exe lock_data.py NEWCODE
 
