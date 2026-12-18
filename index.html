@@ -28,14 +28,11 @@
          -webkit-user-select: none; user-select: none; }
 
   /* the portrait owns the whole screen; controls float on top of it */
-  #viewport { position: fixed; overflow: hidden; touch-action: none; cursor: crosshair; border-radius: 26px;
-              background: radial-gradient(ellipse 90% 70% at 50% 25%, rgba(40,70,120,.5), rgba(8,14,30,.8) 70%), #070c18;
-              box-shadow: 0 0 0 1px rgba(232,205,150,.34), 0 0 34px rgba(232,190,110,.2), 0 24px 60px rgba(2,4,12,.65),
-                          inset 0 1px 0 rgba(250,238,205,.22); }
+  #viewport { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: crosshair; mix-blend-mode: screen; }
   #viewport.pannable { cursor: grab; }
   #viewport.panning { cursor: grabbing; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
-           transform-origin: 0 0; display: block; mix-blend-mode: screen; }
+           transform-origin: 0 0; display: block; }
   #message { position: fixed; inset: 0; margin: auto; height: max-content; max-width: 34em; padding: 20px;
              text-align: center; color: #bbb; }
 
@@ -307,17 +304,8 @@
   const phone = matchMedia("(max-width: 640px), (max-height: 500px)");
 
   function apply() {
-    // the picture sits in a framed card, as large as fits between the top button and the bar
-    const gap = phone.matches ? 14 : 22, top = 62;
-    const barH = nav.hidden ? 0 : phone.matches ? nav.offsetHeight : 84;
-    const availW = Math.min(innerWidth - 2 * gap, 760), availH = innerHeight - top - barH - gap;
-    const ratio = (canvas.width || 1) / (canvas.height || 1);
-    const cw = Math.max(120, Math.min(availW, availH * ratio)), ch = cw / ratio;
-    viewport.style.width = cw + "px";
-    viewport.style.height = ch + "px";
-    viewport.style.left = (innerWidth - cw) / 2 + "px";
-    // centred between the top of the screen and the bar (never under the music button)
-    viewport.style.top = Math.max(top, (innerHeight - barH - ch) / 2) + "px";
+    // on phones the picture stops where the button bar starts
+    viewport.style.bottom = phone.matches && !nav.hidden ? nav.offsetHeight + "px" : "";
     const W = viewport.clientWidth, H = viewport.clientHeight;
     const fit = Math.min(W / (canvas.width || 1), H / (canvas.height || 1));
     const w = canvas.width * fit, h = canvas.height * fit;
