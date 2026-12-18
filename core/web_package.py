@@ -25,12 +25,13 @@ def write_data_js(anim: Animation, path: Path) -> Path:
 
 
 def export_html(anim: Animation, path: Path) -> Path:
-    """One self-contained HTML file: player, renderer and portrait data."""
+    """One self-contained HTML file: player, renderer, music and portrait data."""
     page = (config.BASE_DIR / "index.html").read_text(encoding="utf-8")
-    renderer = (config.BASE_DIR / "static" / "js" / "canvas_renderer.js").read_text(encoding="utf-8")
-    page = page.replace('<script src="static/js/canvas_renderer.js"></script>',
-                        "<script>\n" + renderer + "</script>")
-    page = page.replace('<script src="portrait-data.js"></script>',
+    for name in ("canvas_renderer.js", "music.js"):
+        code = (config.BASE_DIR / "static" / "js" / name).read_text(encoding="utf-8")
+        page = page.replace(f'<script src="static/js/{name}"></script>', "<script>\n" + code + "</script>")
+    # the exported file carries its own picture openly (the page then just asks for a tap, no code)
+    page = page.replace('<script src="portrait-data.locked.js"></script>',
                         "<script>\n" + data_script(anim) + "</script>")
     path.write_text(page, encoding="utf-8")
     return path

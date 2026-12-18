@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+uploads/
+outputs/
+# kept on the owner's computer only: the unlocked picture and the photographs
+portrait-data.js
+assets/reference/portrait.png
+assets/previous/

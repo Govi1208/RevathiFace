@@ -4,6 +4,13 @@
 
 Double-click `index.html`. It needs no server or internet connection.
 
+**The page is locked.** It asks for a 4-digit code, and the picture only opens with the right one.
+The picture data is encrypted in `portrait-data.locked.js`; the code is not written anywhere in the project.
+
+To change the code (needs the `cryptography` package):
+
+    .venv\Scripts\python.exe lock_data.py NEWCODE
+
 | Action | Mouse / keyboard | Phone |
 |---|---|---|
 | Replay the reveal | Replay button, `R` | Replay button |
@@ -14,8 +21,10 @@ Double-click `index.html`. It needs no server or internet connection.
 | Back to 100% | Click the percentage, `0` | Tap the percentage |
 | Sparkles | Click anywhere | Tap anywhere |
 
-**To put it online**, upload these three, keeping the folder layout:
-`index.html`, `portrait-data.js`, `static/js/canvas_renderer.js`.
+**To put it online**, upload these, keeping the folder layout:
+`index.html`, `portrait-data.locked.js`, `preview.jpg`, `static/js/canvas_renderer.js`, `static/js/music.js`
+and `static/webfonts/`.
+Keep `portrait-data.js` (the unlocked picture), the photo and `outputs/` on your own computer only.
 
 ## Studio (change the photo or settings, export files)
 
@@ -28,6 +37,7 @@ character style; the Color and Typography looks are in `index.html` and the web 
 After changing the photo in `assets/reference/portrait.png`, rebuild the site with:
 
     .venv\Scripts\python.exe build_standalone.py
+    .venv\Scripts\python.exe lock_data.py CODE
 
 Ready-made files are in `outputs/`: `portrait.png` and `portrait_animation.mp4`.
 

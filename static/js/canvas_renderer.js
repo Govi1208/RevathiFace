@@ -166,7 +166,7 @@
       const flat = this.dynamic[index] ? this._cellTone(glyph, grey) : -1;
       const binary = this.typography === "binary";
       const letters = binary ? this.binaryMask : textMask;
-      const gain = binary ? 1.95 : 1.35; // thin digits need more light
+      const gain = binary ? 1.95 : 1.72; // brightness tuned so ASCII, name and binary look equally bright
       for (let y = 0; y < cellH; y++, dst += width, home += width) {
         for (let x = 0; x < cellW; x++, src++) {
           let v;
